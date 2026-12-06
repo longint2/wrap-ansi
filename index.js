@@ -419,6 +419,22 @@ const wrapWord = (rows, word, columns, rowWidth) => {
 	return getWidth(rows.at(-1));
 };
 
+// Trim leading whitespace without letting an invisible sequence hide it.
+const stringVisibleTrimStart = string => {
+	let value = '';
+	let hasContent = false;
+
+	forEachSegment(string, plainText => {
+		const part = hasContent ? plainText : plainText.trimStart();
+		value += part;
+		hasContent ||= part.length > 0;
+	}, escape => {
+		value += escape;
+	});
+
+	return {value, hasContent};
+};
+
 // Trims spaces from a string ignoring invisible sequences
 const stringVisibleTrimSpacesRight = string => {
 	if (!string.includes(' ')) {
@@ -568,8 +584,13 @@ const restoreStylesAcrossRows = preString => {
 //
 // 'soft' allows long words to expand past the column length.
 const exec = (string, columns, options = {}) => {
-	if (options.trim !== false && string.trim() === '') {
-		return '';
+	if (options.trim !== false) {
+		const {value, hasContent} = stringVisibleTrimStart(string);
+		if (!hasContent) {
+			return value;
+		}
+
+		string = value;
 	}
 
 	const words = splitWords(string);

@@ -637,3 +637,30 @@ test('does not normalize text inside OSC sequences', () => {
 	const input = '\u{1B}]0;Å\u{7}text';
 	assert.equal(wrapAnsi(input, 10), input);
 });
+
+test('trims leading Unicode whitespace through ANSI styles', () => {
+	for (const whitespace of ['\u{A0}', '\u{2003}']) {
+		for (const columns of [2, 3]) {
+			const input = `${whitespace}a `;
+			const options = {wordWrap: false};
+			assert.equal(stripAnsi(wrapAnsi(chalk.red(input), columns, options)), wrapAnsi(input, columns, options));
+		}
+	}
+});
+
+test('keeps trimming after a leading ANSI-only word', () => {
+	const input = ' \u{A0}a ';
+	assert.equal(stripAnsi(wrapAnsi(chalk.red(input), 3, {wordWrap: false})), wrapAnsi(input, 3, {wordWrap: false}));
+});
+
+test('preserves styled leading Unicode whitespace when trimming is disabled', () => {
+	const input = '\u{A0}a ';
+	assert.equal(wrapAnsi(chalk.red(input), 10, {trim: false}), chalk.red(input));
+});
+
+test('does not wrap styled whitespace-only lines', () => {
+	const input = '\u{A0}  ';
+	const result = wrapAnsi(chalk.red(input), 1, {wordWrap: false});
+	assert.equal(stripAnsi(result), '');
+	assert.ok(hasAnsi(result));
+});
